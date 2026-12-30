@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner() {
+      return request.auth != null && request.auth.token.role == 'owner';
+    }
+    function isStaff() {
+      return request.auth != null
+        && request.auth.token.role in ['owner', 'JE', 'AE', 'AEE', 'SA', 'EE'];
+    }
+    // Names and posts of officers, written only by the admin script.
+    match /directory/{uid} {
+      allow read: if isStaff();
+    }
+    // Everything else: Owner only.
+    match /{document=**} {
+      allow read, write: if isOwner();
+    }
+  }
+}
