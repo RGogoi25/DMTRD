@@ -1,0 +1,26 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner() {
+      return request.auth != null && request.auth.token.role == 'owner';
+    }
+    function isStaff() {
+      return request.auth != null
+        && request.auth.token.role in ['owner', 'JE', 'AE', 'AEE', 'SA', 'EE'];
+    }
+    // Names and posts of officers, written only by the admin script.
+    match /directory/{uid} {
+      allow read: if isStaff();
+    }
+    // Road register: signed-in staff read and edit; only Owner and EE delete.
+    match /roads/{id} {
+      allow read: if isStaff();
+      allow create, update: if isStaff() && request.resource.data.json is string;
+      allow delete: if isStaff() && request.auth.token.role in ['owner', 'EE'];
+    }
+    // Everything else: Owner only.
+    match /{document=**} {
+      allow read, write: if isOwner();
+    }
+  }
+}
