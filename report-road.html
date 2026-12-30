@@ -1,0 +1,58 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Report a road problem | PWD (R&amp;NH)</title><style>
+*{box-sizing:border-box}body{margin:0;background:#07221a;color:#fff;font:15px/1.5 system-ui,sans-serif}main,footer{max-width:760px;margin:auto;padding:24px 16px}
+h1{font-family:Georgia,serif;margin:0 0 6px}form{background:#fff;color:#14231d;border-radius:14px;padding:20px;display:grid;gap:14px}
+label{display:grid;gap:5px;font-weight:700;font-size:13px}input,select,textarea,button,.b{font:inherit;padding:10px 12px;border:1px solid #cbd5e1;border-radius:9px;width:100%}
+button{background:#103f30;color:#fff;font-weight:700;cursor:pointer}iframe{width:100%;height:260px;border:0;border-radius:9px;background:#e8eeeb}canvas{max-width:100%;border-radius:9px}
+a{color:#1a6b50}footer{color:#a9cfc0;font-size:13px}footer b{color:#fff}footer a{color:#f5b400}[hidden]{display:none!important}
+</style></head><body><main>
+<p>PWD (R&amp;NH), Government of Assam</p><h1>Report a road problem</h1><p>Digboi &amp; Margherita Territorial Road Division. </p>
+<form id="f">
+<label>Subdivision *<select name="subdivision" required><option value="">Select</option><option>Digboi</option><option>Margherita</option><option>Not sure</option></select></label>
+<label>Problem *<select name="issue" required><option value="">Select</option><option>Pothole / damaged surface</option><option>Bridge or culvert damage</option><option>Waterlogging / drain</option><option>Landslide / road blocked</option><option>Other</option></select></label>
+<label>Road name / landmark *<input name="road" id="road" required maxlength="200"></label>
+<label>Description *<textarea name="details" rows="3" required maxlength="1500"></textarea></label>
+<button type="button" id="gps">Use my current location (stand at the spot)</button>
+<div id="loc" aria-live="polite">Location not added yet.</div>
+<iframe id="map" title="Google Map of the problem place" src="https://maps.google.com/maps?q=Tinsukia%2C%20Assam&z=11&output=embed"></iframe>
+<a id="open" target="_blank" rel="noopener" href="https://maps.google.com/?q=Tinsukia">Open in Google Maps</a>
+<button type="button" id="cam">Open camera</button>
+<video id="vid" playsinline muted hidden style="width:100%;border-radius:9px"></video>
+<button type="button" id="snap" hidden>Take photo</button>
+<label id="alt" hidden>Take or choose a photo<input type="file" id="photo" accept="image/*" capture="environment"></label>
+<canvas id="cv" hidden></canvas>
+<label>Your name (optional)<input name="name" maxlength="80"></label>
+<label>Phone or email (optional)<input name="contact" maxlength="80"></label>
+<button id="send">Send report</button><div id="out" role="status"></div></form></main>
+<footer><p><b>Digboi &amp; Margherita Territorial Road Division</b><br>PWD (R&amp;NH), Government of Assam</p>
+<p>Office of the Executive Engineer, PWD (R&amp;NH),<br>Digboi &amp; Margherita Territorial Road Division,<br>Tinsukia District, Assam – 786126</p>
+<p>© 2026 Digboi &amp; Margherita Territorial Road Division, PWD (R&amp;NH), Assam. All rights reserved. Protected under the Copyright Act, 1957.</p></footer>
+<script>
+/* OFFICE SETTINGS */
+var ENDPOINT='PASTE_YOUR_APPS_SCRIPT_WEB_APP_EXEC_URL_HERE'; // Replace with deployed /exec URL
+var OFFICE_EMAIL='';  // used only while ENDPOINT is empty
+var $=function(i){return document.getElementById(i)},pos=null,img=null;
+function map(q){$('map').src='https://maps.google.com/maps?q='+encodeURIComponent(q)+'&z=17&output=embed';$('open').href='https://maps.google.com/?q='+encodeURIComponent(q)}
+$('road').onchange=function(){if(!pos&&this.value)map(this.value+', Tinsukia, Assam')};
+function draw(){if(!img)return;var c=$('cv'),k=Math.min(1,1280/Math.max(img.width,img.height)),x=c.getContext('2d');c.width=img.width*k;c.height=img.height*k;x.drawImage(img,0,0,c.width,c.height);
+ var h=Math.max(28,c.width/28);x.fillStyle='#000a';x.fillRect(0,c.height-h*2.4,c.width,h*2.4);x.fillStyle='#fff';x.font=h*.6+'px sans-serif';
+ var q=pos&&pos.split(',');x.fillText(q?'Latitude: '+q[0]+'   Longitude: '+q[1]:'Latitude and longitude not available',10,c.height-h*1.4);x.fillText(when,10,c.height-h*.45);c.hidden=false}
+$('photo').onchange=function(){var f=this.files[0];if(!f)return;var i=new Image();i.onload=function(){img=i;when=new Date().toLocaleString('en-IN');if(!pos)$('gps').click();draw();URL.revokeObjectURL(i.src)};i.src=URL.createObjectURL(f)};
+var stream=null,when='';
+function stopCam(){if(stream)stream.getTracks().forEach(function(t){t.stop()});stream=null;$('vid').hidden=$('snap').hidden=true}
+function noCam(){$('alt').hidden=false;$('cam').textContent='Camera could not open here. Use the button below.'}
+$('cam').onclick=function(){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){noCam();return}$('gps').click();stopCam();
+ navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false}).then(function(m){stream=m;var v=$('vid');v.srcObject=m;v.hidden=$('snap').hidden=false;return v.play()}).catch(noCam)};
+$('snap').onclick=function(){var v=$('vid');if(!v.videoWidth)return;var c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);img=c;when=new Date().toLocaleString('en-IN');stopCam();draw();$('cam').textContent='Retake photo'};
+$('gps').onclick=function(){if(!navigator.geolocation){$('loc').textContent='This browser cannot give location. Type a landmark above.';return}$('loc').textContent='Finding location…';
+ navigator.geolocation.getCurrentPosition(function(p){pos=p.coords.latitude.toFixed(6)+','+p.coords.longitude.toFixed(6);$('loc').textContent='Location added: '+pos+' (accuracy about '+Math.round(p.coords.accuracy)+' m)';map(pos);draw()},
+ function(){$('loc').textContent='Location not available. Allow location access, or type a landmark above.'},{enableHighAccuracy:true,timeout:15000})};
+$('f').onsubmit=function(e){e.preventDefault();var d=Object.fromEntries(new FormData(this));d.id='DMTRD-'+Date.now().toString(36).toUpperCase();d.map=pos?'https://maps.google.com/?q='+pos:'';d.photo=img?$('cv').toDataURL('image/jpeg',.8):'';
+ var out=$('out'),btn=$('send'),text='Road complaint '+d.id+'\n'+['subdivision','issue','road','details','map','name','contact'].map(function(k){return d[k]?k+': '+d[k]:''}).filter(Boolean).join('\n');
+ if(ENDPOINT && ENDPOINT.indexOf('https://script.google.com/macros/s/')===0){btn.disabled=true;out.textContent='Sending…';
+  fetch(ENDPOINT,{method:'POST',body:JSON.stringify(d)}).then(function(r){return r.json()}).then(function(r){if(!r.ok)throw 0;out.textContent='Received. Your reference number is '+(r.ref||d.id);$('f').reset();img=pos=null;$('cam').textContent='Open camera';$('cv').hidden=true;$('loc').textContent='Location not added yet.'})
+  .catch(function(){out.textContent='Could not confirm that the report was received. Check your internet and try again.'}).then(function(){btn.disabled=false});return}
+ var mail=function(){if(d.photo){var a=document.createElement('a');a.href=d.photo;a.download=d.id+'.jpg';a.click()}location.href='mailto:'+OFFICE_EMAIL+'?subject='+d.id+'&body='+encodeURIComponent(text);out.textContent='Not sent yet. Send the email that opens'+(d.photo?' and attach the downloaded photo.':'.')};
+ if(d.photo){var b=atob(d.photo.split(',')[1]),file=new File([Uint8Array.from(b,function(c){return c.charCodeAt(0)})],d.id+'.jpg',{type:'image/jpeg'}),s={files:[file],text:text};
+  if(navigator.canShare&&navigator.canShare(s)){out.textContent='Not sent yet. Choose WhatsApp or email and send it to the division office.';navigator.share(s).catch(function(){});return}}
+ mail()};
+</script></body></html>
